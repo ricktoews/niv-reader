@@ -1,8 +1,10 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import './App.scss';
-import { label, parseReference, recent, save, textSize } from './utils/reading';
+import { label, parseReference, recent, save, appearance } from './utils/reading';
 import PassageLayout from './components/PassageLayout';
+import Appearance from './components/Appearance';
+import { createPassages } from './utils/passages';
 import Popup from './components/Popup';
 import { books, bookData, getPrevChapter, getNextChapter } from './utils/book-data';
 
@@ -104,7 +106,19 @@ export default function Main({ match, history, location }) {
   const valid = books.includes(book) && /^[1-9]\d*$/.test(chapter) && chapter <= bookData[book];
   const passages = valid ? [] : recent();
   const [panel, setPanel] = useState(null);
-  const [size, setSize] = useState(textSize);
+  const [settings, setSettings] = useState(appearance);
+  const [cache] = useState(createPassages);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+  }, [settings.theme]);
+  useLayoutEffect(() => {
+    if (!valid) cache.clear();
+    return cache.clear;
+  }, [valid, cache]);
+  function change(key, value) {
+    setSettings(current => ({ ...current, [key]: value }));
+    save(key, value);
+  }
   const target = /^#v[1-9]\d*$/.test(location.hash) ? location.hash.slice(2) : null;
   const close = () => setPanel(null);
   const choose = (name, number, verse) => {
@@ -123,29 +137,21 @@ export default function Main({ match, history, location }) {
       {passages.length > 0 && <History passages={passages} choose={choose} />}
       {valid && <>
         <button className="reference" onClick={() => setPanel('picker')}>{book} {chapter} <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M2 2l5 5 5-5"/></svg></button>
-        <button className="type" aria-label="Text size" onClick={() => setPanel('size')}>Aa</button>
+        <button className="type" aria-label="Reading preferences" onClick={() => setPanel('appearance')}>Aa</button>
       </>}
     </div></header>
     {!valid ? <main className="picker">
       {book && <p role="alert">That passage wasn’t found. Choose another below.</p>}
       <Picker choose={choose} last={passages[0]} />
     </main> : <>
-      <PassageLayout key={path(book, chapter)} book={book} chapter={chapter} size={size} target={target}/>
+      <PassageLayout key={path(book, chapter)} book={book} chapter={chapter} settings={settings} cache={cache} target={target}/>
       <footer><nav className="bar" aria-label="Chapter navigation">
         <ChapterLink previous reference={getPrevChapter(reference)} />
         <ChapterLink reference={getNextChapter(reference)} />
       </nav></footer>
-      {panel && <Popup close={close} label={panel === 'picker' ? 'Choose a passage' : 'Text size'}>
-        {panel === 'picker' ? <Picker initialBook={book} choose={choose} /> : <>
-          <h2>Text size</h2>
-          <p style={{font: size + 'px Georgia'}}>{book} {chapter}</p>
-          <input type="range" min="16" max="30" value={size} aria-label="Text size"
-            onChange={e => {
-              const value = Number(e.target.value);
-              setSize(value);
-              save('size', value);
-            }} />
-        </>}
+      {panel && <Popup close={close} label={panel === 'picker' ? 'Choose a passage' : 'Reading preferences'}>
+        {panel === 'picker' ? <Picker initialBook={book} choose={choose} /> :
+          <Appearance settings={settings} change={change} />}
       </Popup>}
     </>}
   </>;

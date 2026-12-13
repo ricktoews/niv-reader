@@ -53,3 +53,15 @@ export function remember(book, chapter, verse) {
   const others = recent().filter(item => item.book !== book || item.chapter !== +chapter);
   save('recent', [{ book, chapter: +chapter, verse: +verse }, ...others.slice(0, 4)]);
 }
+
+export const themes = ['Light', 'Sepia', 'Dark'];
+
+export function appearance() {
+  const theme = read('theme');
+  const spacing = read('spacing');
+  return {
+    size: textSize(),
+    theme: themes.includes(theme) ? theme : 'Light',
+    spacing: typeof spacing === 'number' && spacing >= 1.3 && spacing <= 2.3 ? spacing : 1.7
+  };
+}

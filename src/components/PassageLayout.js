@@ -2,43 +2,29 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { remember } from '../utils/reading';
 import MemorizePopup from './MemorizePopup';
 
-export default function PassageLayout({ book, chapter, size, target }) {
-  const [passage, setPassage] = useState(null);
+export default function PassageLayout({ book, chapter, settings, cache, target }) {
+  const [passage, setPassage] = useState(() => cache.cached({book, chapter}));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selected, select] = useState(null);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-    const controller = new AbortController();
+    if (!cache.cached({book, chapter})) window.scrollTo(0, 0);
+    const { passage, preload } = cache.open({book, chapter});
     let active = true;
-    const timer = setTimeout(() => controller.abort(), 20000);
-    async function load() {
-      try {
-        const response = await fetch(
-          `https://niv.toews-api.com/rest.php/getpassage/${encodeURIComponent(book)}/${chapter}`,
-          { signal: controller.signal }
-        );
-        if (!response.ok) throw new Error('Passage unavailable');
-        const verses = await response.json();
-        if (!Array.isArray(verses) || !verses.length ||
-          verses.some(v => !v.verse || typeof v.text !== 'string')) {
-          throw new Error('Invalid passage');
-        }
-        if (active) setPassage(verses);
-      } catch {
-        if (active) setFailed(true);
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    load();
+    let timer;
+    passage.then(verses => {
+      if (!active) return;
+      setPassage(verses);
+      timer = setTimeout(preload, 350);
+    }, () => {
+      if (active) setFailed(true);
+    });
     return () => {
       active = false;
       clearTimeout(timer);
-      controller.abort();
     };
-  }, [book, chapter, attempt]);
+  }, [book, chapter, attempt, cache]);
 
   const reading = useRef(null);
   const [highlight, setHighlight] = useState(null);
@@ -88,7 +74,7 @@ export default function PassageLayout({ book, chapter, size, target }) {
       {missing && <p role="alert">Verse {target} wasn’t found in {book} {chapter}. Showing the chapter from the beginning.</p>}
       <p>Select a verse to memorize it.</p>
       {passage.map(({verse, text}, i) =>
-        <button key={verse} data-verse={verse} className={String(verse) === highlight ? 'verse arrival' : 'verse'} style={{fontSize: size}} onClick={() => select(i)}>
+        <button key={verse} data-verse={verse} className={String(verse) === highlight ? 'verse arrival' : 'verse'} style={{fontSize: settings.size, lineHeight: settings.spacing}} onClick={() => select(i)}>
           <sup>{verse}</sup><span>{text}</span>
         </button>)}
       {selected !== null && <MemorizePopup key={selected}
