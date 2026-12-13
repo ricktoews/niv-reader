@@ -141,10 +141,6 @@ dialog {
 .panel { padding: 26px; }
 .close { position: absolute; top: 12px; right: 10px; font-size: 26px; }
 input[type=range] { width: 100%; accent-color: $accent; }
-.fragment { height: 20vh; overflow: auto; font: 20px/1.55 Georgia, serif; }
-.keys { display: flex; gap: 3px; justify-content: center; margin-bottom: 5px; }
-.keys button { width: 9%; padding: 0; min-height: 44px; }
-.actions { margin-top: 16px; }
 @media (max-width: 680px) {
   .bar { padding: 5px 10px; min-height: 56px; }
   .reader-bar .brand span { display: none; }
@@ -214,4 +210,83 @@ dialog:has(.recent) { max-width: 400px; }
   border-top: 1px solid $line;
   padding-top: 12px;
   margin-top: 8px;
+}
+
+dialog:has(.practice) {
+  max-height: 96vh;
+  max-height: 96dvh;
+  .panel { padding: 20px 16px 14px; }
+}
+.practice {
+  h2 { margin: 0 44px 6px 0; }
+  button, select { touch-action: manipulation; }
+  .range, .progress-label, .aids, .keys {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .range { color: var(--muted); font-size: 15px; }
+  select {
+    padding: 0 10px;
+    min-height: 44px;
+    font-size: 16px;
+    color: $accent;
+    background: $tint;
+    border: none;
+    border-radius: 8px;
+  }
+  .progress-label {
+    margin-top: 12px;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  progress {
+    display: block;
+    width: 100%;
+    height: 10px;
+    margin: 5px 0 10px;
+    accent-color: $accent;
+  }
+  .fragment {
+    height: clamp(72px, 18vh, 190px);
+    overflow: auto;
+    white-space: pre-line;
+    font: 20px/1.5 Georgia, serif;
+    padding: 4px;
+    overflow-wrap: anywhere;
+  }
+  .fragment.expanded {
+    height: auto;
+    max-height: 45vh;
+  }
+  mark { color: $accent; background: $tint; border-radius: 4px; }
+  .blank { display: inline-block; width: 3em; border-bottom: 2px solid $accent; }
+  .aids {
+    justify-content: center;
+    margin: 6px 0 12px;
+    button { background: $tint; color: $accent; min-width: 94px; }
+  }
+  .keys { justify-content: center; gap: 3px; margin-bottom: 5px; }
+  .keys button {
+    width: calc((100% - 27px) / 10);
+    padding: 0;
+    min-height: 46px;
+    border-radius: 7px;
+    font-size: 17px;
+  }
+  .keys .correct { background: #20744f; color: white; }
+  .keys .incorrect { background: #ae3546; color: white; }
+  .actions { margin-top: 12px; }
+}
+@media (max-width: 480px) {
+  dialog:has(.practice) {
+    width: 98vw;
+    max-width: 100%;
+    .panel { padding: 16px 6px 8px; }
+  }
+  .practice > :not(.keys) { margin-inline: 8px; }
+  .practice h2 { margin-right: 48px; font-size: 23px; }
+  .practice progress { width: calc(100% - 16px); }
 }

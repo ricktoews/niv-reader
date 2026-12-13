@@ -1,41 +1,111 @@
-import React, { useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Popup from './Popup';
-import { compileWordList, constructFragment } from '../utils/mem';
+import { practiceWords } from '../utils/mem';
 
-export default function MemorizePopup({ label, text, close, next }) {
-  const words = compileWordList(text);
+export default function MemorizePopup({ chapterLabel, passage, start, close, next }) {
+  const [end, setEnd] = useState(start);
   const [count, setCount] = useState(0);
-  const [wrong, setWrong] = useState(false);
-  const done = count === words.length;
-  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-  if (words.some(word => /^\d/.test(word))) rows.unshift('1234567890');
+  const [hint, setHint] = useState(false);
+  const [review, setReview] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const fragment = useRef(null);
+  const label = chapterLabel + ':' + passage[start].verse +
+    (end > start ? '–' + passage[end].verse : '');
+  const { text, words, rows } = useMemo(() => {
+    const text = passage.slice(start, end + 1).map(v => v.text).join('\n');
+    const words = practiceWords(text);
+    const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+    if (words.some(({word}) => /^\d/.test(word))) rows.unshift('1234567890');
+    return { text, words, rows };
+  }, [passage, start, end]);
 
-  function enter(key) {
-    if (done) return;
-    const correct = words[count][0].toUpperCase() === key.toUpperCase();
-    setWrong(!correct);
-    if (correct) setCount(count + 1);
+  const done = count >= words.length;
+  const last = end === passage.length - 1;
+  const current = words[count];
+  const revealed = done || review ? text : count ? text.slice(0, current.start) : '';
+
+  useLayoutEffect(() => {
+    const box = fragment.current;
+    box.scrollTop = review || done ? 0 : box.scrollHeight;
+  }, [count, review, hint, end, done]);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 550);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  function reset() {
+    setHint(false);
+    setReview(false);
+    setFeedback(null);
+    setCount(0);
   }
 
-  return <Popup label={'Memorize ' + label} close={close} onKeyDown={event => {
-    if (!event.metaKey && !event.ctrlKey && !event.altKey && /^[a-z0-9]$/i.test(event.key)) {
-      enter(event.key);
+  function enter(key) {
+    if (done || review) return;
+    const correct = current.word[0].toUpperCase() === key;
+    setFeedback({key, correct});
+    if (correct) {
+      setHint(false);
+      setCount(count + 1);
     }
-  }}>
-    <h2>{label}</h2>
-    <p>Type the first letter of each word.</p>
-    <div className="fragment" aria-live="polite" ref={el => {
-      if (el) el.scrollTop = el.scrollHeight;
-    }}>
-      {done ? text : count > 0 && constructFragment(words.slice(0, count), text)}
-    </div>
-    <p role="status">{wrong ? 'Try again' : done ? 'Verse complete' : count + ' of ' + words.length + ' words'}</p>
-    {rows.map(row => <div className="keys" key={row}>
-      {row.split('').map(key => <button key={key} onClick={() => enter(key)}>{key}</button>)}
-    </div>)}
-    <div className="actions">
-      <button onClick={() => { setWrong(false); setCount(0); }}>Restart</button>
-      <button className="primary" onClick={next || close}>{next ? 'Next verse' : 'Finish'}</button>
+  }
+
+  function handleKey(event) {
+    if (event.target.tagName === 'SELECT' || event.repeat || event.metaKey ||
+        event.ctrlKey || event.altKey || !/^[a-z0-9]$/i.test(event.key)) return;
+    enter(event.key.toUpperCase());
+  }
+
+  return <Popup label={'Memorize ' + label} close={close} onKeyDown={handleKey}>
+    <div className="practice">
+      <h2>{label}</h2>
+      {start < passage.length - 1 && <label className="range">Through verse
+        <select value={end} onChange={event => {
+          const newEnd = Number(event.target.value);
+          setEnd(newEnd);
+          if (newEnd < end) reset();
+          else setHint(false);
+          fragment.current.focus();
+        }}>
+          {passage.slice(start).map(({verse}, i) =>
+            <option key={verse} value={start + i}>{verse}</option>)}
+        </select>
+      </label>}
+      <div className="progress-label">
+        <span role="status">{done ? (end === start ? 'Verse complete' : 'Passage complete') :
+          review ? 'Reviewing' : feedback && !feedback.correct ? 'Try again' : 'Type each first letter'}</span>
+        <span>{count} of {words.length} words</span>
+      </div>
+      <progress aria-label="Words recalled" value={count} max={words.length || 1}/>
+      <div className={review || done ? 'fragment expanded' : 'fragment'} ref={fragment} tabIndex={0} aria-live="polite">
+        {revealed}
+        {!review && !done && (hint ? <mark>{current.word}</mark> :
+          <span className="blank" aria-hidden="true" />)}
+      </div>
+      {!done && <>
+        <div className="aids">
+          {!review && <button aria-pressed={hint} onClick={() => setHint(!hint)}>
+            {hint ? 'Hide hint' : 'Hint'}
+          </button>}
+          <button aria-pressed={review} onClick={() => {
+            setReview(!review);
+            setFeedback(null);
+          }}>{review ? 'Resume' : 'Reveal'}</button>
+        </div>
+        {!review && rows.map(row => <div className="keys" key={row}>
+          {row.split('').map(key => <button key={key}
+            className={feedback?.key === key ? (feedback.correct ? 'correct' : 'incorrect') : ''}
+            onClick={() => enter(key)}>{key}</button>)}
+        </div>)}
+      </>}
+      <div className="actions">
+        <button onClick={reset}>{done ? 'Practice again' : 'Restart'}</button>
+        <button className="primary" onClick={last ? close : () => next(end + 1)}>
+          {last ? 'Finish' : 'Next verse'}
+        </button>
+      </div>
     </div>
   </Popup>;
 }

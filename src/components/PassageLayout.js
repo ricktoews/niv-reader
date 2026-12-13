@@ -78,9 +78,8 @@ export default function PassageLayout({ book, chapter, settings, cache, target }
           <sup>{verse}</sup><span>{text}</span>
         </button>)}
       {selected !== null && <MemorizePopup key={selected}
-        label={book + ' ' + chapter + ':' + passage[selected].verse}
-        text={passage[selected].text} close={() => select(null)}
-        next={selected + 1 < passage.length ? () => select(selected + 1) : null} />}
+        chapterLabel={book + ' ' + chapter} passage={passage} start={selected}
+        close={() => select(null)} next={select} />}
     </>}
   </main>;
 }
