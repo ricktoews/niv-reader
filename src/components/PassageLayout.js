@@ -1,69 +1,62 @@
 import React, { useEffect, useState } from 'react';
 import MemorizePopup from './MemorizePopup';
-import Verse from './Verse';
 
-function PassageLayout(props) {
-  const [passage, setPassage] = useState([]);
-  const { book, chapter } = props;
-  const [selectedText, setSelectedText] = useState(''); 
-  const [selectedVerse, setSelectedVerse] = useState(''); 
+export default function PassageLayout({ book, chapter, size }) {
+  const [passage, setPassage] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [selected, select] = useState(null);
 
   useEffect(() => {
-    if (book && chapter) {
-      handleSelectPassage(book, chapter);
+    window.scrollTo(0, 0);
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => controller.abort(), 20000);
+    async function load() {
+      try {
+        const response = await fetch(
+          `https://niv.toews-api.com/rest.php/getpassage/${encodeURIComponent(book)}/${chapter}`,
+          { signal: controller.signal }
+        );
+        if (!response.ok) throw new Error('Passage unavailable');
+        const verses = await response.json();
+        if (!Array.isArray(verses) || !verses.length ||
+          verses.some(v => !v.verse || typeof v.text !== 'string')) {
+          throw new Error('Invalid passage');
+        }
+        if (active) setPassage(verses);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        clearTimeout(timer);
+      }
     }
-  }, [book, chapter]);
+    load();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [book, chapter, attempt]);
 
-  // For memory, get the next verse for the user to input.
-  const nextVerse = () => {
-    // 1*selectedVerse + 1 needs to be put in a variable.
-    var verseToGet = 1*selectedVerse + 1;
-    var v = passage.filter(p => p.verse == verseToGet);
-    setSelectedText(v[0].text);
-    setSelectedVerse(verseToGet);
-  }
-
-  // For memory, get the next verse for the user to input.
-  const replayVerse = () => {
-    // 1*selectedVerse + 1 needs to be put in a variable.
-    var verseToGet = 1*selectedVerse;
-    var v = passage.filter(p => p.verse == verseToGet);
-    setSelectedText(v[0].text);
-    setSelectedVerse(verseToGet);
-  }
-
-  const handleSelectPassage = (book, chapter) => {
-    props.reference(book, chapter);
-    fetch(`https://niv.toews-api.com/rest.php/getpassage/${book}/${chapter}`)
-      .then(res => res.json())
-      .then(res => {
-        setPassage(res);
-      });
-  }
-
-  return <div className="content-wrapper">
-    <MemorizePopup 
-      selectedText={selectedText} 
-      selectedVerse={selectedVerse} 
-      book={book} 
-      chapter={chapter}
-      nextVerse={nextVerse} 
-      replayVerse={replayVerse} 
-      setShowMemPopup={props.setShowMemPopup} 
-      showMemPopup={props.showMemPopup} />
-    <div className="passage-wrapper">
-    { passage.map((p, key) => {
-        return <Verse key={key}
-                 setSelectedVerse={setSelectedVerse}
-                 setSelectedText={setSelectedText}
-                 setShowMemPopup={props.setShowMemPopup}
-                 book={p.book}
-                 chapter={p.chapter}
-                 verse={p.verse}
-                 text={p.text} />
-    })}
-    </div>
-  </div>;
+  return <main className="reading">
+    <h1>{book} {chapter}</h1>
+    {failed ? <div role="alert">
+      <p>We couldn’t load this chapter. Check your connection and try again.</p>
+      <button className="primary" onClick={() => {
+        setFailed(false);
+        setAttempt(attempt + 1);
+      }}>Retry</button>
+    </div> : !passage ? <p role="status">Loading chapter…</p> : <>
+      <p>Select a verse to memorize it.</p>
+      {passage.map(({verse, text}, i) =>
+        <button key={verse} className="verse" style={{fontSize: size}} onClick={() => select(i)}>
+          <sup>{verse}</sup><span>{text}</span>
+        </button>)}
+      {selected !== null && <MemorizePopup key={selected}
+        label={book + ' ' + chapter + ':' + passage[selected].verse}
+        text={passage[selected].text} close={() => select(null)}
+        next={selected + 1 < passage.length ? () => select(selected + 1) : null} />}
+    </>}
+  </main>;
 }
-
-export default PassageLayout;

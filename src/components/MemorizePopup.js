@@ -1,81 +1,41 @@
-import React, { useEffect, useState } from 'react';
-import Qwerty from './Qwerty';
-import Abcde from './Abcde';
-import LargeLetter from './LargeLetter';
-import { constructFragment, compileWordList } from '../utils/mem';
+import React, { useState } from 'react';
+import Popup from './Popup';
+import { compileWordList, constructFragment } from '../utils/mem';
 
-function MemorizePopup(props) {
-	// wordList should persist until a new verse is selected.
-	const [ wordList, setWordList ] = useState([]);
+export default function MemorizePopup({ label, text, close, next }) {
+  const words = compileWordList(text);
+  const [count, setCount] = useState(0);
+  const [wrong, setWrong] = useState(false);
+  const done = count === words.length;
+  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  if (words.some(word => /^\d/.test(word))) rows.unshift('1234567890');
 
-	const [ largeLetter, setLargeLetter ] = useState('');
-	const [ largeLetterCorrect, setLargeLetterCorrect ] = useState(false);
-	const [ firstLetter, setFirstLetter ] = useState([]);
-	const [ currentWords, setCurrentWords ] = useState([]);
-	const [ verseRef, setVerseRef ] = useState('');
-	const [ fragment, setFragment ] = useState('');
+  function enter(key) {
+    if (done) return;
+    const correct = words[count][0].toUpperCase() === key.toUpperCase();
+    setWrong(!correct);
+    if (correct) setCount(count + 1);
+  }
 
-	useEffect(() => {
-		if (props.showMemPopup) {
-			setFragment('');
-			setCurrentWords([]);
-			setFirstLetter([]);
-		}
-	}, [props.showMemPopup]);
- 
-	useEffect(() => {
-		setVerseRef(`${props.book} ${props.chapter}:${props.selectedVerse}`);
-		setWordList(compileWordList(props.selectedText));
-	}, [props.selectedText]);
-
-	// This keeps the memorize-playground area scrolled to the bottom, keeping up with the words entered.
-	useEffect(() => {
-		let el = document.querySelector('.memorize-playground');
-		el.scrollTop = el.scrollHeight;
-	}, [currentWords]);
-
-
-	const handleClickCloseMemPopup = e => {
-		var el = e.target;
-		if (el.className === 'memorize-container') {
-			setFragment('');
-			setCurrentWords([]);
-			setFirstLetter([]);
-			props.setShowMemPopup(false);
-		}
-	}
-
-	const handleLetter = letter => {
-		var letters = firstLetter.slice(0);
-
-		var currentLetterNdx = letters.length;
-		var textWordFirstLetter = wordList[currentLetterNdx] && wordList[currentLetterNdx][0];
-		setLargeLetter(letter);
-
-		if (textWordFirstLetter && letter.toLowerCase() === textWordFirstLetter.toLowerCase()) {
-			setLargeLetterCorrect(true);
-			letters.push(letter);
-			setFirstLetter(letters);
-			setCurrentWords(wordList.slice(0, currentLetterNdx + 1));
-			setFragment(constructFragment(wordList.slice(0, currentLetterNdx + 1), props.selectedText));
-		} else {
-			setLargeLetterCorrect(false);
-			console.log('Clicked letter does not match', textWordFirstLetter, letter);
-		}
-	}
-
-	return (
-	<div style={{display: props.showMemPopup ? 'flex' : 'none' }} onClick={handleClickCloseMemPopup} className="memorize-container">
-	  <div className="memorize-popup">
-	    <div className="memorize-playground">
-          <div className="text-label">{verseRef}</div>
-	      <div className="text-fragment">{ fragment }</div>
-	    </div>  
-	  </div>
-      <LargeLetter letter={largeLetter} correct={largeLetterCorrect} setLargeLetter={setLargeLetter} />
-      <Qwerty letterHandler={handleLetter} setFragment={setFragment} setCurrentWords={setCurrentWords} setWordList={setWordList} setFirstLetter={setFirstLetter} nextVerse={props.nextVerse} replayVerse={props.replayVerse} />
-	</div>
-	);
+  return <Popup label={'Memorize ' + label} close={close} onKeyDown={event => {
+    if (!event.metaKey && !event.ctrlKey && !event.altKey && /^[a-z0-9]$/i.test(event.key)) {
+      enter(event.key);
+    }
+  }}>
+    <h2>{label}</h2>
+    <p>Type the first letter of each word.</p>
+    <div className="fragment" aria-live="polite" ref={el => {
+      if (el) el.scrollTop = el.scrollHeight;
+    }}>
+      {done ? text : count > 0 && constructFragment(words.slice(0, count), text)}
+    </div>
+    <p role="status">{wrong ? 'Try again' : done ? 'Verse complete' : count + ' of ' + words.length + ' words'}</p>
+    {rows.map(row => <div className="keys" key={row}>
+      {row.split('').map(key => <button key={key} onClick={() => enter(key)}>{key}</button>)}
+    </div>)}
+    <div className="actions">
+      <button onClick={() => { setWrong(false); setCount(0); }}>Restart</button>
+      <button className="primary" onClick={next || close}>{next ? 'Next verse' : 'Finish'}</button>
+    </div>
+  </Popup>;
 }
-
-export default MemorizePopup;

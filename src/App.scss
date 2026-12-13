@@ -1,351 +1,113 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400&display=swap');
+$accent: #70509b;
+$line: #e5e1da;
+$tint: #f0ebf6;
 
-$header-footer-color: #282c34;
-$button-color: #8D66B9;
-$header-text-color: #ffffff;
-$button-text-color: #ffffff;
-$verse-text-color: #333;
-
-.App {
+* { box-sizing: border-box; }
+body { background: #faf9f6; color: #292929; }
+body:has(dialog[open]) { overflow: hidden; }
+a { text-decoration: none; color: inherit; }
+svg { stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linejoin: round; }
+button, input { font: inherit; color: inherit; }
+button {
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  padding: 0 14px;
 }
-
-.App-header {
-  position: fixed;
-  top: 0;
-  width: 100vw;
-  background-color: $header-footer-color;
-  height: 60px;
+button:hover, nav a:hover { background: $tint; color: $accent; }
+:focus-visible { outline: 3px solid $accent; outline-offset: 2px; }
+header, footer { background: #fff; position: sticky; z-index: 1; }
+header { top: 0; border-bottom: 1px solid $line; }
+footer { position: fixed; inset: auto 0 0; border-top: 1px solid $line; }
+.bar, .brand, nav a, .actions, .search, .books button {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(20px + 2vmin);
-  color: $header-text-color;
-}
-
-footer {
-  position: fixed;
-  bottom: 0;
-  width: 100vw;
-  background-color: $header-footer-color;
-  height: 60px;
-  display: flex;
-  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  font-size: calc(20px + 2vmin);
-  color: $header-text-color;
 }
-
-
-
-/*
-    PassageLayout
-*/
-.passage-wrapper {
-  margin: 80px 20px;
-
-  font-family: Roboto;
-  font-size: 1.0em;
-  line-height: 1.5;
-
-  .verse-wrapper {
-    display: flex;
-    padding: 10px 0;
-  }
-
-  .verse-ref {
-    font-size: .8em;
-    width: 22px;
-    height: 22px;
-    margin-top: 4px;
-    margin-right: 10px;
-    border-radius: 50%;
-    background-color: $button-color;
-    color: $button-text-color;
-    flex-shrink: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .verse-text {
-    color: $verse-text-color;
-    font-weight: bold;
-  }
+.bar { max-width: 1080px; margin: auto; padding: 8px 20px; min-height: 66px; }
+.brand { gap: 10px; font: bold 22px Georgia, serif; }
+.brand svg, .reference, nav a, .back, .actions { color: $accent; }
+.reference { background: $tint; font-weight: 600; }
+.type { font: 22px Georgia, serif; }
+nav.bar { max-width: 800px; }
+nav a { gap: 10px; border-radius: 8px; padding: 0 8px; min-height: 44px; font-weight: 600; }
+nav span, .books span { font: 26px Arial, sans-serif; }
+main { margin: auto; padding: 48px 24px 100px; max-width: 768px; }
+h1, h2 { font: normal 38px Georgia, serif; margin: 0 0 16px; }
+h2 { font-size: 26px; margin-right: 38px; }
+p { color: #65606b; line-height: 1.5; }
+.picker { max-width: 888px; }
+.search {
+  padding: 0 16px;
+  gap: 12px;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid #d5d0dc;
+  color: $accent;
+  margin: 24px 0 16px;
 }
-
-
-
-/*
-    Popup
-*/
-.popup-container {
-  z-index: 50;
-  position: fixed;
-  top: 60px;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: transparent;
-  backdrop-filter: blur(2px);
+.search input { flex: 1; min-width: 0; height: 50px; border: none; color: #292929; }
+.tabs { display: flex; gap: 6px; padding: 4px; background: #edeae6; border-radius: 12px; }
+.tabs button { flex: 1; color: #625e67; font-weight: 600; padding: 0 4px; }
+.tabs [aria-pressed=true], .primary { color: white; background: $accent; }
+.primary:hover { background: #55387d; color: white; }
+.books, .chapters {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.books button, .chapters button, .keys button {
+  background: white;
+  border: 1px solid $line;
+  min-height: 50px;
+  &:hover { border-color: $accent; background: $tint; }
+}
+.books span { color: $accent; }
+.chapters { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+.chapters button { padding: 0; }
+.back { margin: 0 0 12px -12px; }
+.reading h1 { margin-bottom: 4px; }
+.reading p { margin: 6px 0 20px; }
+.verse {
+  width: 100%;
   display: flex;
-  justify-content: center;
+  text-align: left;
+  padding: 7px 4px;
+  font: 20px/1.7 Georgia, serif;
+  scroll-margin: 80px;
+  &:hover { color: inherit; }
 }
-
-.popup {
-  position: relative;
-  display: flex;
-  justify-content: center;
-}
-
-/* 
-    ChevronIcon 
-*/
-.chevron {
-  width: 50px;
-  height: 50px;
-  margin: 4px;
-  border-radius: 50%;
-  background-color: $button-color;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-}
-
-.chevron-left {
-  transform: rotate(180deg);
-}
-
-
-
-/* 
-    Autocomplete 
-*/
-.autocomplete-input {
-  font-size:1em;
-  width: 6em;
-  &:focus {
-    outline: none;
-  }
-}
-
-.autocomplete-matches {
-  position:absolute;
-  top:20px;
-  left:0;
-//  background-color:#09f;
-  margin: 0;
+sup { color: $accent; font: 600 0.65em/1.9 system-ui; min-width: 2.5em; }
+dialog {
+  width: min(580px, 95vw);
+  max-height: 90vh;
+  border: none;
   padding: 0;
-  list-style-type: none;
-
-  li:first-child {
-    border-top: 1px solid gray;
-  }
-
-  li {
-    background-color: $button-color;
-    color: $button-text-color;
-    margin: 3px;
-    border-radius: 30px;
-    padding: .25em .5em;
-    font-size: 1em;
-    border-left: 1px solid gray;
-    border-right: 1px solid gray;
-    border-bottom: 1px solid gray;
-  }
+  border-radius: 18px;
+  color: inherit;
+  background: #faf9f6;
+  &::backdrop { background: rgba(34, 27, 42, .45); }
+  .books { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  h1 { font-size: 28px; margin-right: 36px; }
 }
-
-
-
-/*
-    SelectInteger 
-*/
-.select-integer-wrapper {
-  height: 72vh;
-  overflow-y: scroll;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  align-content: flex-start; // YES!!
-}
-
-.integer-element {
-  border-radius: 50%;
-  background-color: $button-color;
-}
-
-.integer-element {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 50px;
-  height: 50px;
-  font-size: 1em;
-  margin: 5px;
-}
-
-
-/*
-    MemorizePopup
-*/
-.memorize-container {
-  z-index: 50;
-  position: fixed;
-  top: 60px;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: transparent;
-  display: flex;
-  justify-content: center;
-    backdrop-filter: blur(2px);
-
-  .memorize-popup {
-    position: absolute;
-    top: 20px;
-    display: flex;
-    justify-content: center;
-
-    width: 375px;
-
-    .memorize-playground {
-      width: 100%;
-      height: 200px;
-      padding: 0px;
-      border-radius: 10px;
-      background-color: #666;
-      color: white;
-      opacity: .8;
-    
-      overflow-y: scroll;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      align-content: flex-start;
-
-      .text-label {
-        width: 100%;
-        padding: 5px;
-        background-color:#333;
-        border-bottom: 2px solid #ccc;
-      }
-
-	  .text-fragment {
-		  line-height: 2;
-		  padding: 5px 10px;
-      }
-    }
-  }
-}
-
-/*
-    QWERTY Component
-*/
-.keyboard-wrapper {
-  position: fixed;
-  bottom: 0px;
-  width: 100vw;
-}
-.qwerty-container {
-  //position: fixed;
-//  bottom: 0px;
-//  width: 100vw;
-  position: relative;
-  background-color:gray;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  overflow-x: scroll;
-
-  div[class^="qwerty-row-"] {
-    width:100%;
-    margin: 1px 0;
-    display: flex;
-    flex-wrap: no-wrap;
-    justify-content: center;
-  }
-
-  .qwerty-letter {
-    font-size: 1.5em;
-    width: 36px;
-    height: 36px;
-    margin-top: 1px;
-    margin-right: 3px;
-    border-radius: 50%;
-    border: 1px solid white;
-    background-color: orange;
-    color: $button-text-color;
-    flex-shrink: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-  
-}
-
-.large-letter {
-	opacity: 1;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-}
-
-.letter-container {
-	opacity: 1;
-	width: 100px;
-	height: 100px;
-	background-color: red;
-	border-radius: 50%;
-	color: white;
-	font-size: 5.25em;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-
-	&.correct {
-		background-color: green;
-	}
-
-	&.start-trans {
-		display: flex;
-		opacity: 0;
-		transition-delay: .5s;
-		transition-duration: 1s;
-
-	&.end-trans {
-		display: none;
-	}
-	}
-}
-
-
-/*
-    Tool Buttons (Done, Help, ...)
-*/
-.tool-btn-container {
-  position: relative;
-  width: 100vw;
-  display: flex;
-  justify-content: flex-end;
-
-  .tool-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    margin-right: 3px;
-    border: 1px solid white;
-  }
-
-  .done {
-    background-color: green;
-  }
-
-  .help {
-    background-color: orange;
-  }
+.panel { padding: 26px; }
+.close { position: absolute; top: 12px; right: 10px; font-size: 26px; }
+input[type=range] { width: 100%; accent-color: $accent; }
+.fragment { height: 20vh; overflow: auto; font: 20px/1.55 Georgia, serif; }
+.keys { display: flex; gap: 3px; justify-content: center; margin-bottom: 5px; }
+.keys button { width: 9%; padding: 0; min-height: 44px; }
+.actions { margin-top: 16px; }
+@media (max-width: 680px) {
+  .bar { padding: 5px 10px; min-height: 56px; }
+  .brand:not(:only-child) span { display: none; }
+  .reference { padding: 0 6px; }
+  main { padding: 28px 16px 80px; }
+  h1 { font-size: 31px; }
+  .books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .books button { font-size: 15px; padding: 0 9px; text-align: left; }
+  .panel { padding: 20px 12px; }
+  nav a { gap: 4px; padding: 0 3px; font-size: 14px; }
 }

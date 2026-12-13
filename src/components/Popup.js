@@ -1,31 +1,18 @@
-import React from 'react';
-//import './Popup.scss';
+import React, { useEffect, useRef } from 'react';
 
-function Popup(props) {
-	const popupStyle = {
-		width: props.width + 'px',
-		height: props.height + 'px'
-	};
+export default function Popup({ label, close, children, onKeyDown }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
 
-	// Close Book reference prompt if click is detected outside.
-	// This is a little complicated.
-	// We don't want to hide the popup if the click is in the book prompt or a book name.
-	// As it happens, the areas "outside" are all DIV tags, so that's what we look for.
-	const handleClick = e => {
-		var target = e.target;
-		var clickedOutside = target.tagName.toLowerCase() === 'div';
-		if (clickedOutside) {
-			props.setShowPopup(false);
-		}
-	}
-
-	return (
-	  <div onClick={handleClick} className="popup-container">
-	    <div className="popup">
-              {props.children}
-	    </div>
-	  </div>
-	);
+  return <dialog onKeyDown={onKeyDown} ref={dialog} aria-label={label} onCancel={close}
+    onClick={e => { if (e.target === dialog.current) close(); }}>
+    <div className="panel">
+      <button className="close" aria-label="Close" onClick={close}>×</button>
+      {children}
+    </div>
+  </dialog>;
 }
-
-export default Popup;
