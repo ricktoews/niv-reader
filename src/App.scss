@@ -33,12 +33,12 @@ footer { position: fixed; inset: auto 0 0; border-top: 1px solid $line; }
 .type { font: 22px Georgia, serif; }
 nav.bar { max-width: 800px; }
 nav a { gap: 10px; border-radius: 8px; padding: 0 8px; min-height: 44px; font-weight: 600; }
-nav span, .books span { font: 26px Arial, sans-serif; }
+nav span { font: 26px Arial, sans-serif; }
 main { margin: auto; padding: 48px 24px 100px; max-width: 768px; }
 h1, h2 { font: normal 38px Georgia, serif; margin: 0 0 16px; }
 h2 { font-size: 26px; margin-right: 38px; }
 p { color: #65606b; line-height: 1.5; }
-.picker { max-width: 888px; }
+.picker { max-width: 888px; padding-top: 24px; }
 .search {
   padding: 0 16px;
   gap: 12px;
@@ -46,9 +46,9 @@ p { color: #65606b; line-height: 1.5; }
   background: white;
   border: 1px solid #d5d0dc;
   color: $accent;
-  margin: 24px 0 16px;
+  margin: 0 0 12px;
 }
-.search input { flex: 1; min-width: 0; height: 50px; border: none; color: #292929; }
+.search input { flex: 1; min-width: 0; height: 46px; border: none; color: #292929; }
 .tabs { display: flex; gap: 6px; padding: 4px; background: #edeae6; border-radius: 12px; }
 .tabs button { flex: 1; color: #625e67; font-weight: 600; padding: 0 4px; }
 .tabs [aria-pressed=true], .primary { color: white; background: $accent; }
@@ -59,13 +59,21 @@ p { color: #65606b; line-height: 1.5; }
   margin-top: 24px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.books button, .chapters button, .keys button {
+.chapters button, .keys button {
   background: white;
   border: 1px solid $line;
   min-height: 50px;
   &:hover { border-color: $accent; background: $tint; }
 }
-.books span { color: $accent; }
+.books { gap: 0 28px; margin-top: 8px; }
+.books button, .recent button {
+  padding: 0 6px;
+  min-height: 48px;
+  border-radius: 0;
+  border-bottom: 1px solid $line;
+  text-align: left;
+}
+.books span, .recent span { color: $accent; font: 22px Arial, sans-serif; }
 .chapters { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
 .chapters button { padding: 0; }
 .back { margin: 0 0 12px -12px; }
@@ -102,12 +110,43 @@ input[type=range] { width: 100%; accent-color: $accent; }
 .actions { margin-top: 16px; }
 @media (max-width: 680px) {
   .bar { padding: 5px 10px; min-height: 56px; }
-  .brand:not(:only-child) span { display: none; }
+  .reader-bar .brand span { display: none; }
   .reference { padding: 0 6px; }
   main { padding: 28px 16px 80px; }
   h1 { font-size: 31px; }
-  .books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .books button { font-size: 15px; padding: 0 9px; text-align: left; }
+  .books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .books button { font-size: 15px; padding: 0 3px; }
+  .picker { padding-top: 14px; }
   .panel { padding: 20px 12px; }
   nav a { gap: 4px; padding: 0 3px; font-size: 14px; }
+}
+
+.history {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  color: $accent;
+}
+.resume, .recent button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.resume {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+  background: $tint;
+  color: #5e3e87;
+  padding: 11px 14px;
+  font-size: 15px;
+  strong { font: 19px Georgia, serif; }
+  &:hover { background: #e7dff1; }
+}
+dialog:has(.recent) { max-width: 400px; }
+.verse.arrival { background: #e9def7; }
+@media (prefers-reduced-motion: no-preference) {
+  .verse { transition: background-color .35s; }
 }
