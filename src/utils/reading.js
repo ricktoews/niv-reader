@@ -27,14 +27,14 @@ export function label({ book, chapter, verse }) {
   return book + ' ' + chapter + (verse ? ':' + verse : '');
 }
 
-function read(key) {
+export function read(key) {
   try { return JSON.parse(localStorage.getItem('niv.' + key)); }
   catch { return null; }
 }
 
 export function save(key, value) {
-  try { localStorage.setItem('niv.' + key, JSON.stringify(value)); }
-  catch { /* Reading still works when browser storage is unavailable. */ }
+  try { localStorage.setItem('niv.' + key, JSON.stringify(value)); return true; }
+  catch { return false; }
 }
 
 export function textSize() {

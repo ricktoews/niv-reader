@@ -103,14 +103,14 @@ p { color: var(--muted); line-height: 1.5; }
   &:hover { border-color: $accent; background: $tint; }
 }
 .books { gap: 0 28px; margin-top: 8px; }
-.books button, .recent button {
+.books button {
   padding: 0 6px;
   min-height: 48px;
   border-radius: 0;
   border-bottom: 1px solid $line;
   text-align: left;
 }
-.books span, .recent span { color: $accent; font: 22px Arial, sans-serif; }
+.books span { color: $accent; font: 22px Arial, sans-serif; }
 .chapters { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
 .chapters button { padding: 0; }
 .back { margin: 0 0 12px -12px; }
@@ -125,7 +125,23 @@ p { color: var(--muted); line-height: 1.5; }
   scroll-margin: 80px;
   &:hover { color: inherit; }
 }
-sup { color: $accent; font: 600 0.65em/1.9 system-ui; min-width: 2.5em; }
+.verse-row {
+  display: flex;
+  align-items: flex-start;
+  scroll-margin: 80px;
+  margin-left: -8px;
+}
+.verse-number {
+  flex: 0 0 44px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 12px 0 0;
+  color: $accent;
+  font: 600 13px/1.5 system-ui;
+}
+.highlighted { background: #ffe7a0; color: #3d3013; }
+[data-theme="Dark"] .highlighted { background: #665019; color: #fff5d6; }
 dialog {
   width: min(580px, 95vw);
   max-height: 90vh;
@@ -161,7 +177,7 @@ input[type=range] { width: 100%; accent-color: $accent; }
   width: 44px;
   color: $accent;
 }
-.resume, .recent button {
+.resume {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -178,7 +194,7 @@ input[type=range] { width: 100%; accent-color: $accent; }
   strong { font: 19px Georgia, serif; }
   &:hover { background: var(--highlight); }
 }
-dialog:has(.recent) { max-width: 400px; }
+
 .verse.arrival { background: var(--highlight); }
 @media (prefers-reduced-motion: no-preference) {
   .verse { transition: background-color .35s; }
@@ -290,3 +306,56 @@ dialog:has(.practice) {
   .practice h2 { margin-right: 48px; font-size: 23px; }
   .practice progress { width: calc(100% - 16px); }
 }
+
+.library {
+  .collection-picker {
+    margin-bottom: 8px;
+    button {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      min-height: 46px;
+    }
+    .collection-trigger {
+      border: 1px solid $line;
+      color: $accent;
+      background: var(--surface);
+      font-weight: 600;
+      &[aria-expanded=true] svg { transform: rotate(180deg); }
+    }
+    .collections {
+      margin-top: 6px;
+      padding: 5px;
+      border: 1px solid $line;
+      background: var(--surface);
+      border-radius: 12px;
+      button[aria-pressed=true] { color: $accent; background: $tint; font-weight: 600; }
+    }
+  }
+  .entry {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid $line;
+    button { min-width: 44px; color: $accent; }
+    button:first-child { flex: 1; text-align: left; padding: 10px; }
+    small { display: block; color: var(--muted); margin-top: 4px; }
+  }
+}
+.verse-preview { font: 20px/1.55 Georgia, serif; color: var(--ink); }
+.practice-tools, .verse-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  button {
+    background: $tint;
+    color: $accent;
+    padding: 0 10px;
+    &[aria-pressed=true] { background: $accent; color: var(--paper); }
+  }
+}
+.verse-actions button { flex: 1 0 auto; font-size: 15px; padding: 0 6px; }
+.save-range { margin-left: auto; }

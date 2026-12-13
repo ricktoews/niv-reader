@@ -1,12 +1,25 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { remember } from '../utils/reading';
+import VerseActions from './VerseActions';
 import MemorizePopup from './MemorizePopup';
 
-export default function PassageLayout({ book, chapter, settings, cache, target }) {
+export default function PassageLayout({ book, chapter, settings, cache, target, library, practiceEnd }) {
   const [passage, setPassage] = useState(() => cache.cached({book, chapter}));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [selected, select] = useState(null);
+  const [actions, setActions] = useState(null);
+  const [practice, setPractice] = useState(null);
+  const [rangeMissing, setRangeMissing] = useState(false);
+  const itemFor = verse => ({ book, chapter: Number(chapter), verse: Number(verse) });
+  const select = start => setPractice({ start, end: start });
+
+  useEffect(() => {
+    if (!passage || !practiceEnd) return;
+    const start = passage.findIndex(v => String(v.verse) === target);
+    const end = passage.findIndex(v => Number(v.verse) === practiceEnd);
+    if (start >= 0 && end >= start) setPractice({ start, end });
+    else setRangeMissing(true);
+  }, [passage, target, practiceEnd]);
 
   useEffect(() => {
     if (!cache.cached({book, chapter})) window.scrollTo(0, 0);
@@ -72,14 +85,32 @@ export default function PassageLayout({ book, chapter, settings, cache, target }
       }}>Retry</button>
     </div> : !passage ? <p role="status">Loading chapter…</p> : <>
       {missing && <p role="alert">Verse {target} wasn’t found in {book} {chapter}. Showing the chapter from the beginning.</p>}
-      <p>Select a verse to memorize it.</p>
-      {passage.map(({verse, text}, i) =>
-        <button key={verse} data-verse={verse} className={String(verse) === highlight ? 'verse arrival' : 'verse'} style={{fontSize: settings.size, lineHeight: settings.spacing}} onClick={() => select(i)}>
-          <sup>{verse}</sup><span>{text}</span>
-        </button>)}
-      {selected !== null && <MemorizePopup key={selected}
-        chapterLabel={book + ' ' + chapter} passage={passage} start={selected}
-        close={() => select(null)} next={select} />}
+      {rangeMissing && <p role="alert">This practice range is unavailable.</p>}
+      <p>Tap text to practice or a verse number for more options.</p>
+      {passage.map(({verse, text}, i) => {
+        const item = itemFor(verse);
+        const marked = library.has('bookmarks', item);
+        const highlighted = library.has('highlights', item);
+        return <div className="verse-row" key={verse} data-verse={verse}>
+          <button className="verse-number" aria-label={'Verse ' + verse + ' options' + (marked ? ', bookmarked' : '')}
+            onClick={() => setActions(i)}>
+            {verse}
+            {marked && <svg width="10" height="13" viewBox="0 0 10 13" aria-hidden="true">
+              <path d="M1 1h8v11L5 9l-4 3Z" fill="currentColor" stroke="none"/>
+            </svg>}
+          </button>
+          <button className={'verse' + (String(verse) === highlight ? ' arrival' : '')}
+            style={{fontSize: settings.size, lineHeight: settings.spacing}} onClick={() => select(i)}>
+            <span className={highlighted ? 'highlighted' : undefined}>{text}</span>
+          </button>
+        </div>;
+      })}
+      {actions !== null && <VerseActions item={itemFor(passage[actions].verse)}
+        text={passage[actions].text} library={library} close={() => setActions(null)} />}
+      {practice && <MemorizePopup key={practice.start}
+        chapterLabel={book + ' ' + chapter} passage={passage} start={practice.start}
+        initialEnd={practice.end} item={itemFor(passage[practice.start].verse)} library={library}
+        close={() => setPractice(null)} next={select} />}
     </>}
   </main>;
 }

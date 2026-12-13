@@ -5,32 +5,13 @@ import { label, parseReference, recent, save, appearance } from './utils/reading
 import PassageLayout from './components/PassageLayout';
 import Appearance from './components/Appearance';
 import { createPassages } from './utils/passages';
+import Library from './components/Library';
+import { useLibrary } from './utils/library';
 import Popup from './components/Popup';
 import { books, bookData, getPrevChapter, getNextChapter } from './utils/book-data';
 
 function path(book, chapter) {
   return '/' + book + '/' + chapter;
-}
-
-function History({ passages, choose }) {
-  const [open, setOpen] = useState(false);
-  return <>
-    <button className="history" aria-label="Recent passages" title="Recent passages"
-      aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2" strokeLinecap="round"/>
-      </svg>
-    </button>
-    {open && <Popup label="Recent passages" close={() => setOpen(false)}>
-      <h2>Recent passages</h2>
-      <div className="recent">
-        {passages.map(item => <button key={label(item)}
-          onClick={() => choose(item.book, item.chapter, item.verse)}>
-          {label(item)}<span aria-hidden="true">›</span>
-        </button>)}
-      </div>
-    </Popup>}
-  </>;
 }
 
 function Picker({ initialBook, choose, last }) {
@@ -104,6 +85,7 @@ function ChapterLink({ reference: { book, chapter }, previous }) {
 export default function Main({ match, history, location }) {
   const { book, chapter } = match.params;
   const valid = books.includes(book) && /^[1-9]\d*$/.test(chapter) && chapter <= bookData[book];
+  const library = useLibrary();
   const passages = valid ? [] : recent();
   const [panel, setPanel] = useState(null);
   const [settings, setSettings] = useState(appearance);
@@ -121,9 +103,9 @@ export default function Main({ match, history, location }) {
   }
   const target = /^#v[1-9]\d*$/.test(location.hash) ? location.hash.slice(2) : null;
   const close = () => setPanel(null);
-  const choose = (name, number, verse) => {
+  const choose = (name, number, verse, practiceEnd) => {
     close();
-    history.push(path(name, number) + (verse ? '#v' + verse : ''));
+    history.push(path(name, number) + (verse ? '#v' + verse : ''), practiceEnd ? { practiceEnd } : undefined);
   };
   const reference = { book, chapter };
   return <>
@@ -134,7 +116,7 @@ export default function Main({ match, history, location }) {
         </svg>
         <span>NIV Reader</span>
       </Link>
-      {passages.length > 0 && <History passages={passages} choose={choose} />}
+      {!valid && <Library library={library} passages={passages} choose={choose} />}
       {valid && <>
         <button className="reference" onClick={() => setPanel('picker')}>{book} {chapter} <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M2 2l5 5 5-5"/></svg></button>
         <button className="type" aria-label="Reading preferences" onClick={() => setPanel('appearance')}>Aa</button>
@@ -144,7 +126,8 @@ export default function Main({ match, history, location }) {
       {book && <p role="alert">That passage wasn’t found. Choose another below.</p>}
       <Picker choose={choose} last={passages[0]} />
     </main> : <>
-      <PassageLayout key={path(book, chapter)} book={book} chapter={chapter} settings={settings} cache={cache} target={target}/>
+      <PassageLayout key={path(book, chapter)} book={book} chapter={chapter} settings={settings}
+        cache={cache} target={target} library={library} practiceEnd={location.state?.practiceEnd} />
       <footer><nav className="bar" aria-label="Chapter navigation">
         <ChapterLink previous reference={getPrevChapter(reference)} />
         <ChapterLink reference={getNextChapter(reference)} />

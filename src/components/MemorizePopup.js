@@ -2,8 +2,10 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import Popup from './Popup';
 import { practiceWords } from '../utils/mem';
 
-export default function MemorizePopup({ chapterLabel, passage, start, close, next }) {
-  const [end, setEnd] = useState(start);
+export default function MemorizePopup({ chapterLabel, passage, start, initialEnd = start, item, library, close, next }) {
+  const [end, setEnd] = useState(initialEnd);
+  const range = { ...item, end: Number(passage[end].verse) };
+  const saved = library?.has('memory', range);
   const [count, setCount] = useState(0);
   const [hint, setHint] = useState(false);
   const [review, setReview] = useState(false);
@@ -48,6 +50,7 @@ export default function MemorizePopup({ chapterLabel, passage, start, close, nex
     setFeedback({key, correct});
     if (correct) {
       setHint(false);
+      if (count + 1 === words.length) library?.complete(range);
       setCount(count + 1);
     }
   }
@@ -61,18 +64,25 @@ export default function MemorizePopup({ chapterLabel, passage, start, close, nex
   return <Popup label={'Memorize ' + label} close={close} onKeyDown={handleKey}>
     <div className="practice">
       <h2>{label}</h2>
-      {start < passage.length - 1 && <label className="range">Through verse
-        <select value={end} onChange={event => {
-          const newEnd = Number(event.target.value);
-          setEnd(newEnd);
-          if (newEnd < end) reset();
-          else setHint(false);
-          fragment.current.focus();
-        }}>
-          {passage.slice(start).map(({verse}, i) =>
-            <option key={verse} value={start + i}>{verse}</option>)}
-        </select>
-      </label>}
+      <div className="practice-tools">
+        {start < passage.length - 1 && <label className="range">Through verse
+          <select value={end} onChange={event => {
+            const newEnd = Number(event.target.value);
+            setEnd(newEnd);
+            if (newEnd < end) reset();
+            else setHint(false);
+            fragment.current.focus();
+          }}>
+            {passage.slice(start).map(({verse}, i) =>
+              <option key={verse} value={start + i}>{verse}</option>)}
+          </select>
+        </label>}
+        {library && <button className="save-range" aria-pressed={saved}
+          aria-label="Save memory passage" onClick={() => library.toggle('memory', range)}>
+          {saved ? 'Saved ✓' : 'Save'}
+        </button>}
+      </div>
+      {library?.unsaved && <p role="alert">Changes are temporary. Browser storage is unavailable.</p>}
       <div className="progress-label">
         <span role="status">{done ? (end === start ? 'Verse complete' : 'Passage complete') :
           review ? 'Reviewing' : feedback && !feedback.correct ? 'Try again' : 'Type each first letter'}</span>
